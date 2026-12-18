@@ -5,11 +5,15 @@
 #   PS5 Pro  - con nuestro RR         el mismo preset + Ray Reconstruction con preset F en calidad
 #   Series X - ajustes de LMB         el preset "XSX" del creador, tal cual
 #   Series X - con nuestro RR         el mismo preset + Ray Reconstruction con preset F en calidad
+#   Series S - ajustes de LMB         el preset "Series S" del creador, tal cual (graficas de 8 GB)
+#   Series S - con nuestro RR         el mismo preset + Ray Reconstruction con preset F en rendimiento
 # El juego se abre con bin\launch.ps1 de LMB (el mismo que usan sus series-x.cmd y ps5-pro.cmd): su cache de shaders,
 # su perfil de NVIDIA y sus ajustes, como los quiere el creador. "Nuestro RR" solo anade tres lineas a env.ini, el
 # archivo que LMB deja para estos cambios; en los modos "ajustes de LMB" esas lineas se quitan.
+# Ademas: "Conducir con teclado" (LARP_KEYBOARD_DRIVING, apagado de serie en LMB) se marca en el menu, y en las
+# RTX 20/30 se descarga el MFG Unlocker (dashdogy, huella fijada) para que el FG de DLSS funcione.
 param(
-    [ValidateSet('', 'ps5pro', 'ps5pro-rr', 'seriesx', 'seriesx-rr')][string]$Mode = '',  # abrir directo, sin menu
+    [ValidateSet('', 'ps5pro', 'ps5pro-rr', 'seriesx', 'seriesx-rr', 'seriess', 'seriess-rr')][string]$Mode = '',  # abrir directo, sin menu
     [switch]$NoPlay,       # instalar y preparar sin abrir el juego
     [switch]$ChangeGame,   # volver a elegir la carpeta del juego
     [string]$GameDir = ''  # carpeta del juego sin preguntar
@@ -24,24 +28,33 @@ $ZipUrl = "https://github.com/larp-more-better/larp-more-better/releases/downloa
 $ZipSha256 = 'eee480e0a40017ea2a8523c6638ce36a11c5576791c55975e8ad9da1ddc24048'
 # Ultimate Edition y Vice City Pack (los mismos add-ons que VODKA-Amigo).
 $Owned = '9PN4LLBR8RCH,9PLVSSH8849X'
+# MFG Unlocker 1.7.3 (github.com/dashdogy/MFG-Unlocker): solo para RTX 20/30, que no tienen el FG de DLSS de serie.
+$MfgUrl = 'https://github.com/dashdogy/MFG-Unlocker/releases/download/v1.7.3/MFGUnlocker-v1.7.3.zip'
+$MfgZipSha256 = '004a22747fd00aa0ea906b5d9a6f2f7ef35578631b7f3849da73cba811cd1222'
+$MfgDllSha256 = 'ae31d1d40ad47c017e7a61c94b40ee828475ebc544bf4a84711c70b7fa46db7c'
 
 $root = Split-Path $PSScriptRoot -Parent
 $app = Join-Path $root 'LMB'
 $state = Join-Path $app 'amigo'
 
 $Modes = [ordered]@{
-    'ps5pro'     = @{ Profile = 'PS5 Pro'; RR = $false; Title = 'PS5 Pro  -  ajustes de LMB'
+    'ps5pro'     = @{ Profile = 'PS5 Pro'; Rr = $null; Title = 'PS5 Pro  -  ajustes de LMB'
         Info = 'El preset PS5 Pro del creador tal cual: Series X, resolucion del monitor, todo alto, RR en equilibrado, FG DLSS 2x.' }
-    'ps5pro-rr'  = @{ Profile = 'PS5 Pro'; RR = $true; Title = 'PS5 Pro  -  con nuestro RR'
+    'ps5pro-rr'  = @{ Profile = 'PS5 Pro'; Rr = 'quality'; Title = 'PS5 Pro  -  con nuestro RR'
         Info = 'El mismo preset PS5 Pro, con Ray Reconstruction preset F (DLSS 4.5) en calidad: la imagen mas limpia.' }
-    'seriesx'    = @{ Profile = 'XSX'; RR = $false; Title = 'Series X  -  ajustes de LMB'
+    'seriesx'    = @{ Profile = 'XSX'; Rr = $null; Title = 'Series X  -  ajustes de LMB'
         Info = 'El preset Series X del creador tal cual: 1440p, DLSS calidad (preset K), sin RR, FG DLSS 2x.' }
-    'seriesx-rr' = @{ Profile = 'XSX'; RR = $true; Title = 'Series X  -  con nuestro RR'
+    'seriesx-rr' = @{ Profile = 'XSX'; Rr = 'quality'; Title = 'Series X  -  con nuestro RR'
         Info = 'El mismo preset Series X, con Ray Reconstruction preset F (DLSS 4.5) en calidad.' }
+    'seriess'    = @{ Profile = 'Series S'; Rr = $null; Title = 'Series S  -  ajustes de LMB'
+        Info = 'El preset Series S del creador tal cual: 1440p, DLSS equilibrado (preset K), sin RR, FG DLSS 2x. Para 8 GB.' }
+    'seriess-rr' = @{ Profile = 'Series S'; Rr = 'performance'; Title = 'Series S  -  con nuestro RR'
+        Info = 'El mismo preset Series S, con Ray Reconstruction preset F en rendimiento: vegetacion y sombras limpias en 8 GB.' }
 }
 $EnvBegin = '# --- LMB-Amigo: nuestro RR (lo pone y lo quita Jugar LMB.cmd) ---'
 $EnvEnd = '# --- fin LMB-Amigo ---'
-$EnvRr = @('LARP_UPSCALER = dlss-rr', 'LARP_DLSS_RR_PRESET = f', 'LARP_DLSS_RR_SCALE = quality')
+$KeysBegin = '# --- LMB-Amigo: conducir con teclado ---'
+$KeysEnd = '# --- fin LMB-Amigo: teclado ---'
 
 function Write-Step([string]$text) { Write-Host ''; Write-Host "==> $text" -ForegroundColor Cyan }
 function Write-Note([string]$text) { Write-Host "    $text" -ForegroundColor DarkGray }
@@ -66,7 +79,7 @@ function Set-OptionLine([string]$file, [string]$key, [string]$value) {
 }
 
 $host.UI.RawUI.WindowTitle = "LMB-Amigo - larp-more-better $Version - GTA VI"
-Write-Host "LMB-Amigo: larp-more-better $Version para GTA VI (PS5 Pro / Series X)" -ForegroundColor Green
+Write-Host "LMB-Amigo: larp-more-better $Version para GTA VI (PS5 Pro / Series X / Series S)" -ForegroundColor Green
 New-Item -ItemType Directory -Force $app | Out-Null
 Get-ChildItem -LiteralPath $root -Recurse -File -Include *.ps1, *.cmd -ErrorAction SilentlyContinue |
     Unblock-File -ErrorAction SilentlyContinue
@@ -81,8 +94,9 @@ if ($smi) {
 }
 if ($gpu) { Write-Note "Grafica: $($gpu.Name)$(if ($vram) { ", $vram MB de VRAM" })" }
 else { Write-Host '    No veo una grafica NVIDIA: este paquete esta pensado para una NVIDIA RTX (DLSS y RR).' -ForegroundColor Yellow }
-if ($vram -and $vram -lt 12000) {
-    Write-Host '    Aviso: PS5 Pro y Series X piden 12 GB de VRAM o mas; con esta grafica pueden ir a tirones.' -ForegroundColor Yellow
+$lowVram = [bool]($vram -and $vram -lt 12000)
+if ($lowVram) {
+    Write-Host '    Con menos de 12 GB de VRAM, usa las opciones Series S: PS5 Pro y Series X pueden ir a tirones.' -ForegroundColor Yellow
 }
 
 # 2. larp-more-better: el zip oficial, una vez por version. Si ya esta descargado (Descargas o TEMP) y su
@@ -99,7 +113,7 @@ if ((Read-State 'version') -ne $Version -or -not (Test-Path -LiteralPath (Join-P
     if (-not $zip) {
         Write-Step "Descargando larp-more-better $Version (github.com/larp-more-better, unos 190 MB)"
         $zip = Join-Path $env:TEMP $ZipName
-        & curl.exe -L --fail --retry 3 -o $zip $ZipUrl
+        & curl.exe -L --fail --retry 3 --progress-bar -o $zip $ZipUrl
         if ($LASTEXITCODE -ne 0) { throw "No se pudo descargar larp-more-better ($ZipUrl)." }
         $sha = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($sha -ne $ZipSha256) { Remove-Item -LiteralPath $zip; throw "La descarga no coincide con la oficial (SHA-256 $sha)." }
@@ -143,6 +157,26 @@ if ((Read-State 'version') -ne $Version -or -not (Test-Path -LiteralPath (Join-P
 $opts = Join-Path $app 'options.ini'
 if ((Read-State 'addons') -ne $Owned) { Set-OptionLine $opts 'owned_addons' $Owned; Write-State 'addons' $Owned }
 
+# 3b. RTX 20/30: el FG de DLSS necesita el MFG Unlocker (las RTX 40/50 lo traen de serie). LMB lo busca en LMB\mfg.
+$mfgDll = Join-Path $app 'mfg\MFGUnlocker.dll'
+if ($gpu -and $gpu.Name -match 'RTX\s*(20|30)\d\d|TITAN RTX' -and
+    -not ((Test-Path -LiteralPath $mfgDll) -and (Get-FileHash -LiteralPath $mfgDll -Algorithm SHA256).Hash.ToLowerInvariant() -eq $MfgDllSha256)) {
+    Write-Step 'RTX 20/30: descargando el MFG Unlocker 1.7.3 para el FG de DLSS (github.com/dashdogy/MFG-Unlocker)'
+    $mz = Join-Path $env:TEMP 'MFGUnlocker-v1.7.3.zip'
+    & curl.exe -L --fail --retry 3 --progress-bar -o $mz $MfgUrl
+    if ($LASTEXITCODE -ne 0) { throw "No se pudo descargar el MFG Unlocker ($MfgUrl)." }
+    if ((Get-FileHash -LiteralPath $mz -Algorithm SHA256).Hash.ToLowerInvariant() -ne $MfgZipSha256) { Remove-Item -LiteralPath $mz; throw 'La descarga del MFG Unlocker no coincide con la oficial.' }
+    $mt = Join-Path $env:TEMP 'MFGUnlocker-v1.7.3'
+    if (Test-Path -LiteralPath $mt) { Remove-Item -LiteralPath $mt -Recurse -Force }
+    Expand-Archive -LiteralPath $mz -DestinationPath $mt
+    $found = Get-ChildItem -LiteralPath $mt -Recurse -File -Filter 'MFGUnlocker.dll' | Select-Object -First 1
+    if (-not $found -or (Get-FileHash -LiteralPath $found.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -ne $MfgDllSha256) { throw 'El MFGUnlocker.dll del zip no es el esperado.' }
+    New-Item -ItemType Directory -Force (Split-Path $mfgDll) | Out-Null
+    Copy-Item -LiteralPath $found.FullName $mfgDll -Force
+    Remove-Item -LiteralPath $mz; Remove-Item -LiteralPath $mt -Recurse -Force
+    Write-Note 'MFG Unlocker listo (huella correcta).'
+}
+
 # 4. Carpeta del juego (LMB la lee de game-dir.txt).
 $gameFile = Join-Path $app 'game-dir.txt'
 $game = if (Test-Path -LiteralPath $gameFile) { (Get-Content -LiteralPath $gameFile -Raw).Trim() } else { '' }
@@ -177,22 +211,32 @@ if (-not (Test-Path -LiteralPath $lnk)) {
     Write-Note 'Acceso directo "LMB GTA VI" creado en el Escritorio.'
 }
 
-# "Nuestro RR": tres lineas en env.ini de LMB, entre marcas, para poder quitarlas sin tocar nada mas.
-function Set-OurRr([bool]$on) {
+# Bloques de env.ini, entre marcas, para poder quitarlos sin tocar nada mas:
+#   "nuestro RR"   LARP_UPSCALER = dlss-rr, LARP_DLSS_RR_PRESET = f, LARP_DLSS_RR_SCALE = calidad o rendimiento
+#   "teclado"      LARP_KEYBOARD_DRIVING = 1 (W acelera, S frena; LMB lo trae apagado)
+function Set-EnvBlock([string]$begin, [string]$end, [string[]]$body) {
     $f = Join-Path $app 'env.ini'
     $had = Test-Path -LiteralPath $f
     $lines = [Collections.Generic.List[string]]::new()
     if ($had) {
         $skip = $false
         foreach ($l in [IO.File]::ReadAllLines($f)) {
-            if ($l -eq $EnvBegin) { $skip = $true; continue }
-            if ($skip) { if ($l -eq $EnvEnd) { $skip = $false }; continue }
+            if ($l -eq $begin) { $skip = $true; continue }
+            if ($skip) { if ($l -eq $end) { $skip = $false }; continue }
             $lines.Add($l)
         }
     }
-    if ($on) { $lines.Add($EnvBegin); foreach ($l in $EnvRr) { $lines.Add($l) }; $lines.Add($EnvEnd) }
-    if ($had -or $on) { [IO.File]::WriteAllLines($f, $lines) }
+    if ($body) { $lines.Add($begin); foreach ($l in $body) { $lines.Add($l) }; $lines.Add($end) }
+    if ($had -or $body) { [IO.File]::WriteAllLines($f, $lines) }
 }
+function Set-OurRr([string]$scale) {
+    $body = if ($scale) { @('LARP_UPSCALER = dlss-rr', 'LARP_DLSS_RR_PRESET = f', "LARP_DLSS_RR_SCALE = $scale") } else { @() }
+    Set-EnvBlock $EnvBegin $EnvEnd $body
+}
+function Set-KeyboardDriving([bool]$on) {
+    Set-EnvBlock $KeysBegin $KeysEnd $(if ($on) { @('LARP_KEYBOARD_DRIVING = 1') } else { @() })
+}
+function Get-KeyboardDriving { (Read-State 'teclado') -ne '0' }
 
 # Traer la partida de VODKA-Amigo (u otra instalacion de larp/VODKA): solo cuando se pide en el menu.
 function Import-OtherSave {
@@ -231,29 +275,45 @@ function Show-Menu {
     $f = New-Object System.Windows.Forms.Form
     $f.Text = "LMB-Amigo - GTA VI (larp-more-better $Version)"
     $f.StartPosition = 'CenterScreen'; $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false
-    $f.ClientSize = New-Object System.Drawing.Size(620, 520)
     $f.Font = New-Object System.Drawing.Font('Segoe UI', 10)
     $head = New-Object System.Windows.Forms.Label
-    $head.Text = "Elige como jugar. La primera partida tarda un rato preparando shaders; despues ya no.`r`nCambiar entre estas opciones no repite esa preparacion."
-    $head.SetBounds(20, 12, 580, 44)
+    $tip = if ($lowVram) { "Tu grafica tiene $([math]::Round($vram / 1024)) GB: usa Series S (PS5 Pro y Series X piden 12 GB o mas)." }
+           elseif ($vram) { "Tu grafica tiene $([math]::Round($vram / 1024)) GB: puedes con todas; PS5 Pro y Series X son las de mas calidad." }
+           else { 'PS5 Pro y Series X piden 12 GB de VRAM o mas; con 8 GB, Series S.' }
+    $head.Text = 'Elige como jugar. La primera partida prepara shaders un rato (solo una vez).'
+    $head.SetBounds(20, 10, 580, 22)
     $f.Controls.Add($head)
+    $tipL = New-Object System.Windows.Forms.Label
+    $tipL.Text = $tip
+    $tipL.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
+    $tipL.ForeColor = if ($lowVram) { [System.Drawing.Color]::DarkOrange } else { [System.Drawing.Color]::SeaGreen }
+    $tipL.SetBounds(20, 34, 580, 22)
+    $f.Controls.Add($tipL)
     $y = 64
     foreach ($k in $Modes.Keys) {
         $m = $Modes[$k]
         $b = New-Object System.Windows.Forms.Button
         $b.Text = $m.Title + $(if ($k -eq $last) { '   (la ultima vez)' } else { '' })
-        $b.Font = New-Object System.Drawing.Font('Segoe UI', 12, [System.Drawing.FontStyle]::Bold)
-        $b.SetBounds(20, $y, 580, 44)
+        $b.Font = New-Object System.Drawing.Font('Segoe UI', 11, [System.Drawing.FontStyle]::Bold)
+        $b.SetBounds(20, $y, 580, 38)
         $b.Tag = $k
         $b.Add_Click({ $script:choice = $this.Tag; $f.Close() })
         $f.Controls.Add($b)
         $i = New-Object System.Windows.Forms.Label
         $i.Text = $m.Info; $i.ForeColor = [System.Drawing.Color]::DimGray
-        $i.SetBounds(24, $y + 46, 576, 36)
+        $i.Font = New-Object System.Drawing.Font('Segoe UI', 9)
+        $i.SetBounds(24, $y + 40, 576, 34)
         $f.Controls.Add($i)
         if ($k -eq $last) { $f.AcceptButton = $b }
-        $y += 92
+        $y += 80
     }
+    $kb = New-Object System.Windows.Forms.CheckBox
+    $kb.Text = 'Conducir con teclado (W acelera, S frena). Quitalo si conduces con mando.'
+    $kb.Checked = Get-KeyboardDriving
+    $kb.SetBounds(22, $y + 2, 580, 26)
+    $kb.Add_CheckedChanged({ Write-State 'teclado' $(if ($this.Checked) { '1' } else { '0' }) })
+    $f.Controls.Add($kb)
+    $y += 34
     $tools = @(
         @('Traer partida de VODKA...', { Import-OtherSave }),
         @('Cambiar carpeta del juego...', { $g = Select-GameFolder; if ($g) { [IO.File]::WriteAllText($gameFile, $g) } }),
@@ -268,12 +328,13 @@ function Show-Menu {
         $f.Controls.Add($b)
         $x += 196
     }
+    $f.ClientSize = New-Object System.Drawing.Size(620, ($y + 52))
     [void]$f.ShowDialog()
     return $script:choice
 }
 
 if ($NoPlay) {
-    if ($Mode) { Set-OurRr $Modes[$Mode].RR; Write-Note "env.ini preparado para: $($Modes[$Mode].Title)" }
+    if ($Mode) { Set-OurRr $Modes[$Mode].Rr; Set-KeyboardDriving (Get-KeyboardDriving); Write-Note "env.ini preparado para: $($Modes[$Mode].Title)" }
     Write-Step 'Todo listo.'; return
 }
 $chosen = if ($Mode) { $Mode } else { Show-Menu }
@@ -282,7 +343,8 @@ $m = $Modes[$chosen]
 
 # 7. Jugar con el launch.ps1 de LMB y su preset. LMB elige su cache de shaders (una sola para las dos consolas),
 #    pide una vez permiso de administrador para el perfil de NVIDIA de larp.exe y aplica el preset.
-Set-OurRr $m.RR
+Set-OurRr $m.Rr
+Set-KeyboardDriving (Get-KeyboardDriving)
 Write-State 'ultimo-modo' $chosen
 Get-ChildItem env:LARP_* -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item "env:$($_.Name)" }
 Write-Step "Abriendo GTA VI: $($m.Title). No cierres esta ventana mientras juegas (F10: ajustes; F9: rendimiento)."
