@@ -2,3 +2,4 @@
 *.ps1 -text
 *.ini -text
 *.md -text
+*.json -text
