@@ -1,0 +1,69 @@
+[meta]
+console = "series-x"
+profile = "custom"
+schema_version = 1
+setup_done = true
+
+[display]
+frame_rate = 0
+monitor = "primary"
+resolution = "1920x1080"
+vsync = false
+window_mode = "borderless"
+
+[graphics]
+aniso_16 = true
+dlss_preset = "m"
+fg_backend = "dlss_streamline"
+fg_multiplier = "2x"
+hair_tile_shadows = true
+latency_mode = "reflex_boost"
+mfg_unlocker = "auto"
+motion_blur = false
+movies = "intro"
+prewarm_tier = "full"
+ray_reconstruction = true
+rr_mode = "quality"
+rr_raw = false
+rr_rt_blend = "off"
+rt_ultra = "crisp"
+sharpen_mode = "cas"
+sharpening = 0.0
+stream_budget = 4000
+texture_bias = "auto"
+texture_detail = "full"
+tree_tessellation = false
+upscaler = "dlss"
+upscaler_mode = "quality"
+view_distance = 1.0
+vignette = false
+vram_limit = "off"
+
+[controls]
+bindings_rev = 2
+ds_haptics = false
+ds_triggers = false
+invert_y = false
+keyboard_driving = true
+pad_first_person = "square_dpad_down"
+sensitivity = 1.0
+vehicle_auto_center = "1"
+wheel_invert = false
+
+[addons]
+ultimate_edition = true
+vice_city_pack = true
+
+[ui]
+perf_overlay = "mini"
+
+[updates]
+check_on_startup = false
+
+[raw_block]
+hair_gpu_memory_budget = "ultra"
+hair_simulation_quality = "ultra"
+
+[overrides]
+LARP_DLSS_RR_PRESET = "f"
+LARP_VRAM_PRESSURE = "0"
