@@ -9,6 +9,9 @@ Launcher de un clic para jugar a **tu propia copia** de GTA VI de Xbox Series en
 - **Frame generation 2x.**
 - **Botón para traer tu partida** de LMB 0.6.3.
 
+> **¿Tienes una RTX 4060 Ti?** Usa la versión con todo ya ajustado:
+> [descargar](https://github.com/MoradGE/LMB-Amigo/archive/refs/heads/rtx-4060-ti.zip) · [instrucciones](https://github.com/MoradGE/LMB-Amigo/tree/rtx-4060-ti#readme)
+
 Este paquete no trae nada del juego ni de LMB: descarga LMB de su GitHub oficial y comprueba su huella.
 
 ## Cómo se usa
